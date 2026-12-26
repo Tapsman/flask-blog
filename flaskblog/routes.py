@@ -59,7 +59,7 @@ def login():
         return redirect(url_for('home'))
     form = LoginForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data).first()      # Returns the first matching record from the database
+        user = User.query.filter_by(email=form.email.data).first()      # Will return the first matching record from the database
         if user and bcrypt.check_password_hash(user.password, form.password.data):
             login_user(user, remember=form.remember.data)
             next_page = request.args.get('next') #Get the next page from the request args
