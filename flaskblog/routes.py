@@ -1,8 +1,8 @@
-from flask import request, render_template, url_for, flash, redirect
+from flask import request, render_template, url_for, flash, redirect, request
 from flaskblog import app, db, bcrypt
 from flaskblog.forms import RegistrationForm, LoginForm
 from flaskblog.models import User, Post
-from flask_login import login_user, current_user, logout_user
+from flask_login import login_user, current_user, logout_user, login_required
 
 posts = [
     {
@@ -34,7 +34,7 @@ def about():
 #Registration route
 """
 But now we would have a problem
-when the user gets logged in, We are still able to click onto the register and login button
+when the user is logged in, We are still able to click onto the register and login button
 Which takes us to either the login or the register page
 """
 @app.route("/register", methods=["GET", "POST"])
@@ -59,13 +59,23 @@ def login():
         return redirect(url_for('home'))
     form = LoginForm()
     if form.validate_on_submit():
-        user = User.query.filter_by(email=form.email.data).first
+        user = User.query.filter_by(email=form.email.data).first()      # Returns the first matching record from the database
         if user and bcrypt.check_password_hash(user.password, form.password.data):
-            return redirect(url_for('home'))
+            login_user(user, remember=form.remember.data)
+            next_page = request.args.get('next') #Get the next page from the request args
+            return redirect(next_page) if next_page else redirect(url_for('home'))  # "if next_page is not None, redirect to next_page, else redirect to home"
         else:
             flash('Login Unsuccessful. Please check the username and password', 'danger')
     return render_template('login.html', title='Login', form=form)
 
 @app.route("/logout")
 def logout():
-    return(url_for('home'))
+    logout_user()
+    return redirect(url_for('home'))
+
+# A route that displays the current user accounts name
+
+@app.route("/account")
+@login_required
+def account():
+    return render_template('account.html', title='Account')
